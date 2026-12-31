@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+
+:root {
+  --bg: #f5f6f4;
+  --panel: #ffffff;
+  --stage: #e9ebe8;
+  --line: #dfe2de;
+  --control: #868e88;
+  --ink: #171a18;
+  --muted: #59615c;
+  --accent: #0b6e4f;
+  --accent-hover: #095a41;
+  --on-accent: #ffffff;
+  --accent-soft: #e2f1eb;
+  --danger: #b3261e;
+  --warn: #8a5300;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161817;
+    --panel: #1e2120;
+    --stage: #101211;
+    --line: #303533;
+    --control: #78807b;
+    --ink: #eef1ef;
+    --muted: #a3aca7;
+    --accent: #4fcf9f;
+    --accent-hover: #6fdcb3;
+    --on-accent: #07261b;
+    --accent-soft: #1d3a30;
+    --danger: #ff9a91;
+    --warn: #f2bd6b;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-stage: var(--stage);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg text-ink font-sans text-[13px] leading-5 select-none overflow-hidden;
+  }
+  button:not(:disabled) {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  input[type='range'] {
+    accent-color: var(--accent);
+  }
+  input[type='number']::-webkit-inner-spin-button {
+    display: none;
+  }
+}
+
+@layer components {
+  .btn-quiet,
+  .btn-primary {
+    @apply inline-flex h-8 items-center justify-center gap-2 rounded-lg px-3 font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-50;
+  }
+  .btn-quiet {
+    @apply border border-line bg-panel hover:bg-stage active:bg-line;
+  }
+  .btn-primary {
+    @apply bg-accent text-on-accent hover:bg-accent-hover;
+  }
+  .btn-icon {
+    @apply inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-stage hover:text-ink disabled:opacity-50;
+  }
+  .field {
+    @apply h-8 w-full rounded-lg border border-control bg-panel px-2.5 text-ink tabular-nums select-text;
+  }
+  .label {
+    @apply mb-1 block text-xs text-muted;
+  }
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag,
+.drag button {
+  -webkit-app-region: no-drag;
+}
+
+.checker {
+  background: repeating-conic-gradient(#d4d7d4 0% 25%, #f4f5f4 0% 50%) 0 0 / 16px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
