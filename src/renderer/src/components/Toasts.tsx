@@ -13,7 +13,7 @@ export function ToastArea({ toast, onClose }: { toast: Toast | null; onClose(id:
       {toast && (
         <div
           key={toast.id}
-          className="no-drag pointer-events-auto flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel py-1.5 pr-2 pl-4 shadow-xl"
+          className="pointer-events-auto flex min-w-0 items-center gap-3 rounded-xl border border-line bg-panel py-1.5 pr-2 pl-4 shadow-xl"
         >
           <span className={`min-w-0 truncate ${toast.tone === 'error' ? 'text-danger' : ''}`} title={toast.text}>{toast.text}</span>
           {toast.action && (
@@ -25,7 +25,7 @@ export function ToastArea({ toast, onClose }: { toast: Toast | null; onClose(id:
               {toast.action.label}
             </button>
           )}
-          <button type="button" className="btn-icon" aria-label="Zamknij powiadomienie" onClick={() => onClose(toast.id)}>
+          <button type="button" className="btn-icon" aria-label="Close notification" onClick={() => onClose(toast.id)}>
             <X aria-hidden className="size-4" />
           </button>
         </div>

@@ -6,6 +6,8 @@ export interface Settings {
   /** Wymiary docelowe w px. W trybie „fit” każde pole może być puste. */
   width: number | null
   height: number | null
+  /** Czy powiększać zdjęcia mniejsze od podanego wymiaru. */
+  enlarge: boolean
   compression: CompressionMode
   quality: number
   maxSizeKB: number
@@ -16,6 +18,13 @@ export interface Crop {
   cx: number
   cy: number
   zoom: number
+}
+
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 export interface ImageInfo {
@@ -48,7 +57,10 @@ export interface PreviewResult extends EncodeInfo {
 
 export interface ConvertItem {
   id: string
+  /** Kadr w trybie „crop”. */
   crop: Crop
+  /** Dowolny kadr w trybie „fit” w ułamkach obrazu. null oznacza całe zdjęcie. */
+  area: Rect | null
 }
 
 export type ConvertEvent =
@@ -64,8 +76,13 @@ export interface ConvertSummary {
 
 export type Result<T> = { ok: true; value: T } | { ok: false; message: string }
 
+export interface FileDrag {
+  over: boolean
+  paths: string[]
+}
+
 export interface Api {
-  addDropped(files: File[]): Promise<Result<AddResult>>
+  addPaths(paths: string[]): Promise<Result<AddResult>>
   pickImages(): Promise<Result<AddResult>>
   removeImages(ids: string[]): Promise<Result<null>>
   getOutputDir(): Promise<Result<string | null>>
@@ -76,4 +93,6 @@ export interface Api {
   convert(items: ConvertItem[], settings: Settings): Promise<Result<ConvertSummary>>
   cancelConvert(): Promise<Result<null>>
   onConvertEvent(listener: (event: ConvertEvent) => void): () => void
+  /** Pliki przeciągane nad oknem. `paths` jest niepuste dopiero po upuszczeniu. */
+  onFileDrag(listener: (event: FileDrag) => void): () => void
 }

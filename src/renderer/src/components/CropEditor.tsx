@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { clamp, cropToFraction, MAX_ZOOM, maxCropSize, normalizeCrop } from '@shared/geometry'
 import type { Crop } from '@shared/types'
 import { mediaUrl, type Item } from '../lib'
+import { pointerPosition, trackPointer } from '../pointer'
 import { fitInside, useElementSize } from '../useElementSize'
 
 interface Props {
@@ -25,25 +26,14 @@ export function CropEditor({ item, aspect, disabled, onChange }: Props) {
   const rect = cropToFraction(item.width, item.height, aspect, item.crop)
   const update = (crop: Crop) => onChange(normalizeCrop(item.width, item.height, aspect, crop))
 
-  /** Śledzi wskaźnik do puszczenia; pozycje są w ułamkach obrazu. */
   const track = (event: PointerEvent, onMove: (x: number, y: number) => void) => {
-    if (disabled || event.button !== 0) return
-    event.stopPropagation()
-    const target = event.currentTarget as HTMLElement
-    const bounds = imageRef.current!.getBoundingClientRect()
-    target.setPointerCapture(event.pointerId)
-    const move = (e: globalThis.PointerEvent) =>
-      onMove((e.clientX - bounds.left) / bounds.width, (e.clientY - bounds.top) / bounds.height)
-    target.addEventListener('pointermove', move)
-    target.addEventListener('lostpointercapture', () => target.removeEventListener('pointermove', move), {
-      once: true
-    })
+    if (!disabled && event.button === 0) trackPointer(event, imageRef.current!, onMove)
   }
 
   const startMove = (event: PointerEvent) => {
-    const bounds = imageRef.current!.getBoundingClientRect()
-    const offsetX = (event.clientX - bounds.left) / bounds.width - (rect.x + rect.width / 2)
-    const offsetY = (event.clientY - bounds.top) / bounds.height - (rect.y + rect.height / 2)
+    const start = pointerPosition(event, imageRef.current!)
+    const offsetX = start.x - (rect.x + rect.width / 2)
+    const offsetY = start.y - (rect.y + rect.height / 2)
     track(event, (x, y) => update({ ...item.crop, cx: x - offsetX, cy: y - offsetY }))
   }
 
@@ -98,7 +88,7 @@ export function CropEditor({ item, aspect, disabled, onChange }: Props) {
         >
           <img
             src={mediaUrl(item.id, 'preview')}
-            alt={`Podgląd: ${item.name}`}
+            alt={`Preview: ${item.name}`}
             draggable={false}
             className="size-full"
           />
@@ -118,7 +108,7 @@ export function CropEditor({ item, aspect, disabled, onChange }: Props) {
             role="group"
             tabIndex={disabled ? -1 : 0}
             data-testid="crop"
-            aria-label="Kadr. Strzałki przesuwają, plus i minus zmieniają zbliżenie."
+            aria-label="Crop. Arrow keys move it, plus and minus change the zoom."
             onKeyDown={onKeyDown}
             onPointerDown={startMove}
             className="pointer-events-auto absolute cursor-move border border-white"
@@ -145,7 +135,7 @@ export function CropEditor({ item, aspect, disabled, onChange }: Props) {
 
       <div className="mx-auto flex h-8 items-center gap-3">
         <label htmlFor="zoom" className="text-muted">
-          Zbliżenie
+          Zoom
         </label>
         <input
           id="zoom"
@@ -165,7 +155,7 @@ export function CropEditor({ item, aspect, disabled, onChange }: Props) {
           disabled={disabled}
           onClick={() => onChange({ cx: 0.5, cy: 0.5, zoom: 1 })}
         >
-          Wyśrodkuj
+          Center
         </button>
       </div>
     </div>

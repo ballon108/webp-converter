@@ -1,15 +1,10 @@
-import type { Crop, Settings } from './types'
-
-export interface Rect {
-  x: number
-  y: number
-  width: number
-  height: number
-}
+import type { Crop, Rect, Settings } from './types'
 
 export const MAX_ZOOM = 8
 /** Największy bok, jaki dopuszcza format WebP. */
 export const MAX_DIMENSION = 16383
+/** Całe zdjęcie. */
+export const FULL_AREA: Rect = { x: 0, y: 0, width: 1, height: 1 }
 export const DEFAULT_CROP: Crop = { cx: 0.5, cy: 0.5, zoom: 1 }
 
 export const clamp = (value: number, min: number, max: number): number =>
@@ -36,9 +31,8 @@ export function cropToFraction(imageW: number, imageH: number, aspect: number, c
   }
 }
 
-/** Kadr w całych pikselach obrazu. */
-export function cropToPixels(imageW: number, imageH: number, aspect: number, crop: Crop): Rect {
-  const f = cropToFraction(imageW, imageH, aspect, crop)
+/** Prostokąt w ułamkach obrazu zamieniony na całe piksele, zawsze w granicach obrazu. */
+export function rectToPixels(imageW: number, imageH: number, f: Rect): Rect {
   const width = clamp(Math.round(f.width * imageW), 1, imageW)
   const height = clamp(Math.round(f.height * imageH), 1, imageH)
   return {
@@ -48,6 +42,10 @@ export function cropToPixels(imageW: number, imageH: number, aspect: number, cro
     height
   }
 }
+
+/** Kadr w całych pikselach obrazu. */
+export const cropToPixels = (imageW: number, imageH: number, aspect: number, crop: Crop): Rect =>
+  rectToPixels(imageW, imageH, cropToFraction(imageW, imageH, aspect, crop))
 
 /** Środek kadru sprowadzony do dozwolonego zakresu, żeby przesuwanie nie „uciekało” poza obraz. */
 export function normalizeCrop(imageW: number, imageH: number, aspect: number, crop: Crop): Crop {
@@ -60,14 +58,14 @@ export function normalizeCrop(imageW: number, imageH: number, aspect: number, cr
 export function settingsProblem(s: Settings): string | null {
   for (const side of [s.width, s.height]) {
     if (side !== null && (!Number.isInteger(side) || side < 1 || side > MAX_DIMENSION)) {
-      return `Wymiar musi być liczbą od 1 do ${MAX_DIMENSION} px.`
+      return `Dimensions must be whole numbers from 1 to ${MAX_DIMENSION} px.`
     }
   }
   if (s.mode === 'crop' && (s.width === null || s.height === null)) {
-    return 'Podaj szerokość i wysokość, żeby przyciąć zdjęcia.'
+    return 'Enter a width and height to crop photos.'
   }
   if (s.compression === 'maxSize' && !(Number.isFinite(s.maxSizeKB) && s.maxSizeKB >= 1)) {
-    return 'Podaj limit wagi większy od zera.'
+    return 'Enter a size limit greater than zero.'
   }
   return null
 }

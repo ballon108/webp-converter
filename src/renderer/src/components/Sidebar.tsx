@@ -12,13 +12,13 @@ interface Props {
 
 function StatusLine({ item }: { item: Item }) {
   const { status } = item
-  if (status.kind === 'processing') return <span>Konwertuję…</span>
+  if (status.kind === 'processing') return <span>Converting…</span>
   if (status.kind === 'error') return <span className="text-danger">{status.message}</span>
   if (status.kind === 'done') {
     return (
       <span className={status.info.limitMet && status.info.size <= item.size ? 'text-accent' : 'text-warn'}>
         {formatSize(status.info.size)} ({formatChange(item.size, status.info.size)})
-        {!status.info.limitMet && ', ponad limit'}
+        {!status.info.limitMet && ', over limit'}
       </span>
     )
   }
@@ -47,17 +47,17 @@ function StatusIcon({ item }: { item: Item }) {
 
 export function Sidebar({ items, selectedId, busy, onSelect, onRemove, onAdd }: Props) {
   return (
-    <aside aria-label="Lista zdjęć" className="flex w-64 shrink-0 flex-col border-r border-line bg-panel">
-      <div className="drag h-12 shrink-0" />
+    <aside aria-label="Photo list" className="flex w-64 shrink-0 flex-col border-r border-line bg-panel">
+      <div data-tauri-drag-region className="h-12 shrink-0" />
       <div className="flex h-8 items-center justify-between pr-3 pl-4">
-        <h2 className="font-semibold">{plural(items.length, 'zdjęcie', 'zdjęcia', 'zdjęć')}</h2>
+        <h2 className="font-semibold">{plural(items.length, 'photo', 'photos')}</h2>
         <button
           type="button"
           className="rounded-md px-2 py-1 text-muted transition-colors hover:bg-stage hover:text-ink disabled:opacity-50"
           disabled={busy}
           onClick={() => onRemove(items.map((item) => item.id))}
         >
-          Wyczyść listę
+          Clear list
         </button>
       </div>
 
@@ -96,8 +96,8 @@ export function Sidebar({ items, selectedId, busy, onSelect, onRemove, onAdd }: 
               <button
                 type="button"
                 className="btn-icon opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                aria-label={`Usuń z listy: ${item.name}`}
-                title="Usuń z listy (plik zostaje na dysku)"
+                aria-label={`Remove from list: ${item.name}`}
+                title="Remove from list (the file stays on disk)"
                 disabled={busy}
                 onClick={() => onRemove([item.id])}
               >
@@ -111,7 +111,7 @@ export function Sidebar({ items, selectedId, busy, onSelect, onRemove, onAdd }: 
       <div className="border-t border-line p-3">
         <button type="button" className="btn-quiet w-full" onClick={onAdd} disabled={busy}>
           <Plus aria-hidden className="size-4" />
-          Dodaj zdjęcia
+          Add photos
         </button>
       </div>
     </aside>

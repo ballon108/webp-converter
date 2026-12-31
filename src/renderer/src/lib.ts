@@ -1,4 +1,4 @@
-import type { Crop, EncodeInfo, ImageInfo, Settings } from '@shared/types'
+import type { Crop, EncodeInfo, ImageInfo, Rect, Settings } from '@shared/types'
 
 export type Status =
   | { kind: 'idle' }
@@ -8,6 +8,7 @@ export type Status =
 
 export interface Item extends ImageInfo {
   crop: Crop
+  area: Rect | null
   status: Status
 }
 
@@ -19,16 +20,17 @@ export interface Preset {
 
 export const PRESETS: Preset[] = [
   { label: 'Full HD', width: 1920, height: 1080 },
-  { label: 'Link w social media', width: 1200, height: 630 },
-  { label: 'Kwadrat', width: 1080, height: 1080 },
-  { label: 'Relacja', width: 1080, height: 1920 },
-  { label: 'Miniatura', width: 600, height: 400 }
+  { label: 'Social media link', width: 1200, height: 630 },
+  { label: 'Square', width: 1080, height: 1080 },
+  { label: 'Story', width: 1080, height: 1920 },
+  { label: 'Thumbnail', width: 600, height: 400 }
 ]
 
 const DEFAULT_SETTINGS: Settings = {
-  mode: 'crop',
+  mode: 'fit',
   width: 1920,
   height: 1080,
+  enlarge: false,
   compression: 'quality',
   quality: 80,
   maxSizeKB: 200
@@ -49,7 +51,7 @@ export const saveSettings = (settings: Settings) =>
 
 export const mediaUrl = (id: string, kind: 'thumb' | 'preview') => `media://${id}/${kind}`
 
-const one = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 })
+const one = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
 
 export function formatSize(bytes: number): string {
   if (bytes >= 1_000_000) return `${one.format(bytes / 1_000_000)} MB`
@@ -61,10 +63,6 @@ export function formatChange(before: number, after: number): string {
   return `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent)}%`
 }
 
-const rules = new Intl.PluralRules('pl-PL')
-
-/** Odmiana przez liczby, np. plural(3, 'zdjęcie', 'zdjęcia', 'zdjęć'). */
-export function plural(count: number, one: string, few: string, many: string): string {
-  const form = rules.select(count)
-  return `${count} ${form === 'one' ? one : form === 'few' ? few : many}`
-}
+/** Liczba z rzeczownikiem, np. plural(3, 'photo', 'photos'). */
+export const plural = (count: number, one: string, many: string): string =>
+  `${count} ${count === 1 ? one : many}`

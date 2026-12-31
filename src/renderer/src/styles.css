@@ -97,14 +97,6 @@
   }
 }
 
-.drag {
-  -webkit-app-region: drag;
-}
-.no-drag,
-.drag button {
-  -webkit-app-region: no-drag;
-}
-
 .checker {
   background: repeating-conic-gradient(#d4d7d4 0% 25%, #f4f5f4 0% 50%) 0 0 / 16px 16px;
 }

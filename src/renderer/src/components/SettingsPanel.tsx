@@ -82,23 +82,23 @@ export function SettingsPanel(props: Props) {
   const preset = PRESETS.findIndex((p) => p.width === width && p.height === height)
 
   return (
-    <aside aria-label="Ustawienia" className="flex w-72 shrink-0 flex-col border-l border-line bg-panel">
-      <div className="drag h-12 shrink-0" />
+    <aside aria-label="Settings" className="flex w-72 shrink-0 flex-col border-l border-line bg-panel">
+      <div data-tauri-drag-region className="h-12 shrink-0" />
       <fieldset disabled={progress !== null} className="min-h-0 flex-1 space-y-7 overflow-y-auto px-4 pb-4">
         <section aria-labelledby="h-size" className="space-y-3">
-          <h2 id="h-size" className="font-semibold">Wymiary</h2>
+          <h2 id="h-size" className="font-semibold">Dimensions</h2>
           <Segmented
             name="mode"
-            legend="Sposób zmiany wymiarów"
+            legend="Resize mode"
             value={settings.mode}
             options={[
-              { value: 'crop', label: 'Przytnij' },
-              { value: 'fit', label: 'Zmniejsz' }
+              { value: 'crop', label: 'Crop' },
+              { value: 'fit', label: 'Resize' }
             ]}
             onChange={(mode) => onChange({ mode })}
           />
           <div>
-            <label htmlFor="preset" className="label">Gotowy wymiar</label>
+            <label htmlFor="preset" className="label">Preset size</label>
             <select
               id="preset"
               className="field"
@@ -108,7 +108,7 @@ export function SettingsPanel(props: Props) {
                 if (chosen) onChange({ width: chosen.width, height: chosen.height })
               }}
             >
-              <option value={-1} disabled>Własny</option>
+              <option value={-1} disabled>Custom</option>
               {PRESETS.map((p, index) => (
                 <option key={p.label} value={index}>
                   {p.label}, {p.width}×{p.height}
@@ -118,48 +118,59 @@ export function SettingsPanel(props: Props) {
           </div>
           <div className="flex items-end gap-2">
             <NumberField
-              id="width" label="Szerokość" unit="px" value={width}
-              placeholder={settings.mode === 'fit' ? 'dowolna' : undefined}
+              id="width" label="Width" unit="px" value={width}
+              placeholder={settings.mode === 'fit' ? 'any' : undefined}
               onChange={(value) => onChange({ width: value })}
             />
             <button
               type="button"
               className="btn-icon mb-0.5"
-              aria-label="Zamień szerokość z wysokością"
-              title="Zamień szerokość z wysokością"
+              aria-label="Swap width and height"
+              title="Swap width and height"
               onClick={() => onChange({ width: height, height: width })}
             >
               <ArrowLeftRight aria-hidden className="size-4" />
             </button>
             <NumberField
-              id="height" label="Wysokość" unit="px" value={height}
-              placeholder={settings.mode === 'fit' ? 'dowolna' : undefined}
+              id="height" label="Height" unit="px" value={height}
+              placeholder={settings.mode === 'fit' ? 'any' : undefined}
               onChange={(value) => onChange({ height: value })}
             />
           </div>
           <p className="text-xs text-muted">
             {settings.mode === 'crop'
-              ? 'Każde zdjęcie będzie miało dokładnie ten wymiar. Kadr ustawisz na podglądzie.'
-              : 'Zdjęcie zmieści się w tym wymiarze z zachowaniem proporcji. Mniejsze nie są powiększane.'}
+              ? settings.enlarge
+                ? 'Every photo will have exactly this size. Adjust the crop in the preview.'
+                : 'Photos are cropped to these proportions and reduced to this size. Smaller crops keep their own size.'
+              : `Photos fit within this size and keep their proportions. Smaller ones are ${settings.enlarge ? '' : 'not '}enlarged.`}
           </p>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-4 accent-accent"
+              checked={settings.enlarge}
+              onChange={(event) => onChange({ enlarge: event.target.checked })}
+            />
+            Enlarge smaller photos
+          </label>
         </section>
 
         <section aria-labelledby="h-compression" className="space-y-3">
-          <h2 id="h-compression" className="font-semibold">Kompresja</h2>
+          <h2 id="h-compression" className="font-semibold">Compression</h2>
           <Segmented
             name="compression"
-            legend="Sposób kompresji"
+            legend="Compression mode"
             value={settings.compression}
             options={[
-              { value: 'quality', label: 'Jakość' },
-              { value: 'maxSize', label: 'Limit wagi' }
+              { value: 'quality', label: 'Quality' },
+              { value: 'maxSize', label: 'Size limit' }
             ]}
             onChange={(compression) => onChange({ compression })}
           />
           {settings.compression === 'quality' ? (
             <div>
               <div className="flex justify-between">
-                <label htmlFor="quality" className="label">Jakość</label>
+                <label htmlFor="quality" className="label">Quality</label>
                 <output htmlFor="quality" className="font-medium tabular-nums">{settings.quality}</output>
               </div>
               <input
@@ -171,21 +182,21 @@ export function SettingsPanel(props: Props) {
                 onChange={(event) => onChange({ quality: Number(event.target.value) })}
                 className="w-full"
               />
-              <p className="mt-1 text-xs text-muted">Na strony WWW zwykle wystarcza 75–85.</p>
+              <p className="mt-1 text-xs text-muted">75–85 is usually enough for websites.</p>
             </div>
           ) : (
             <>
               <NumberField
-                id="max-size" label="Najwyżej" unit="KB" value={settings.maxSizeKB || null}
+                id="max-size" label="Maximum" unit="KB" value={settings.maxSizeKB || null}
                 onChange={(value) => onChange({ maxSizeKB: value ?? 0 })}
               />
-              <p className="text-xs text-muted">Jakość dobierze się sama, osobno dla każdego zdjęcia.</p>
+              <p className="text-xs text-muted">Quality is chosen automatically for each photo.</p>
             </>
           )}
         </section>
 
         <section aria-labelledby="h-output" className="space-y-3">
-          <h2 id="h-output" className="font-semibold">Folder na gotowe pliki</h2>
+          <h2 id="h-output" className="font-semibold">Output folder</h2>
           <button
             type="button"
             className="btn-quiet w-full justify-start"
@@ -193,9 +204,9 @@ export function SettingsPanel(props: Props) {
             onClick={props.onChooseDir}
           >
             <FolderOpen aria-hidden className="size-4 shrink-0 text-muted" />
-            <span className="truncate">{outputDir ? outputDir.split('/').pop() : 'Wybierz folder'}</span>
+            <span className="truncate">{outputDir ? outputDir.split('/').pop() : 'Choose folder'}</span>
           </button>
-          <p className="text-xs text-muted">Oryginały zostają bez zmian.</p>
+          <p className="text-xs text-muted">Originals stay unchanged.</p>
         </section>
       </fieldset>
 
@@ -203,12 +214,12 @@ export function SettingsPanel(props: Props) {
         {progress ? (
           <>
             <div className="flex justify-between tabular-nums">
-              <span>Konwertuję</span>
-              <span>{progress.finished} z {progress.total}</span>
+              <span>Converting</span>
+              <span>{progress.finished} of {progress.total}</span>
             </div>
             <div
               role="progressbar"
-              aria-label="Postęp konwersji"
+              aria-label="Conversion progress"
               aria-valuemin={0}
               aria-valuemax={progress.total}
               aria-valuenow={progress.finished}
@@ -219,7 +230,7 @@ export function SettingsPanel(props: Props) {
                 style={{ width: `${(progress.finished / progress.total) * 100}%` }}
               />
             </div>
-            <button type="button" className="btn-quiet w-full" onClick={props.onCancel}>Przerwij</button>
+            <button type="button" className="btn-quiet w-full" onClick={props.onCancel}>Stop</button>
           </>
         ) : (
           <>
@@ -230,7 +241,7 @@ export function SettingsPanel(props: Props) {
               disabled={count === 0 || problem !== null}
               onClick={props.onConvert}
             >
-              {count ? `Konwertuj ${plural(count, 'zdjęcie', 'zdjęcia', 'zdjęć')}` : 'Konwertuj'}
+              {count ? `Convert ${plural(count, 'photo', 'photos')}` : 'Convert'}
             </button>
           </>
         )}

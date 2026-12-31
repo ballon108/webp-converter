@@ -1,16 +1,17 @@
 import { ImagePlus, LoaderCircle } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
-import { cropToFraction, cropToPixels, DEFAULT_CROP, settingsProblem } from '@shared/geometry'
-import type { AddResult, Crop, Result, Settings } from '@shared/types'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { cropToFraction, cropToPixels, DEFAULT_CROP, FULL_AREA, settingsProblem } from '@shared/geometry'
+import type { AddResult, ConvertItem, Result, Settings } from '@shared/types'
 import { CompareView } from './components/CompareView'
 import { CropEditor } from './components/CropEditor'
+import { FreeCropEditor } from './components/FreeCropEditor'
 import { Segmented, SettingsPanel } from './components/SettingsPanel'
 import { Sidebar } from './components/Sidebar'
 import { ToastArea, type Toast } from './components/Toasts'
 import { formatChange, formatSize, loadSettings, plural, saveSettings, type Item, type Status } from './lib'
 import { usePreview } from './usePreview'
 
-const FULL = { x: 0, y: 0, width: 1, height: 1 }
+const toConvertItem = ({ id, crop, area }: Item): ConvertItem => ({ id, crop, area })
 
 export function App() {
   const [items, setItems] = useState<Item[]>([])
@@ -62,8 +63,7 @@ export function App() {
   const busy = progress !== null
   const cropping = settings.mode === 'crop'
   const aspect = cropping && !problem ? settings.width! / settings.height! : null
-  const showCompare = view === 'compare' || !cropping
-  const preview = usePreview(selected?.id ?? null, selected?.crop ?? null, settings, !problem && !busy)
+  const preview = usePreview(selected && toConvertItem(selected), settings, !problem && !busy)
 
   const add = async (request: Promise<Result<AddResult>>) => {
     setAdding(true)
@@ -74,13 +74,13 @@ export function App() {
     if (added.length) {
       setItems((list) => [
         ...list,
-        ...added.map((info): Item => ({ ...info, crop: DEFAULT_CROP, status: { kind: 'idle' } }))
+        ...added.map((info): Item => ({ ...info, crop: DEFAULT_CROP, area: null, status: { kind: 'idle' } }))
       ])
       setSelectedId((current) => current ?? added[0]!.id)
     }
     if (failed.length) {
       const names = failed.slice(0, 3).join(', ') + (failed.length > 3 ? '…' : '')
-      notify(`Nie udało się odczytać: ${plural(failed.length, 'plik', 'pliki', 'plików')} (${names})`, 'error')
+      notify(`Could not read ${plural(failed.length, 'file', 'files')} (${names})`, 'error')
     }
   }
 
@@ -101,9 +101,9 @@ export function App() {
     setItems((list) => list.map((item) => ({ ...item, status: { kind: 'idle' } })))
   }
 
-  const changeCrop = (id: string, crop: Crop) =>
+  const changeCrop = (id: string, patch: Partial<Pick<Item, 'crop' | 'area'>>) =>
     setItems((list) =>
-      list.map((item) => (item.id === id ? { ...item, crop, status: { kind: 'idle' } } : item))
+      list.map((item) => (item.id === id ? { ...item, ...patch, status: { kind: 'idle' } } : item))
     )
 
   const chooseDir = async (): Promise<string | null> => {
@@ -120,40 +120,38 @@ export function App() {
     if (!outputDir && !(await chooseDir())) return
     setItems((list) => list.map((item) => ({ ...item, status: { kind: 'idle' } })))
     setProgress({ finished: 0, total: items.length })
-    const result = await window.api.convert(items.map(({ id, crop }) => ({ id, crop })), settings)
+    const result = await window.api.convert(items.map(toConvertItem), settings)
     setProgress(null)
     if (!result.ok) return notify(result.message, 'error')
     const { done, failed, cancelled } = result.value
-    const open = { label: 'Pokaż w Finderze', run: () => void window.api.openOutputDir() }
+    const open = { label: 'Show in Finder', run: () => void window.api.openOutputDir() }
     const text =
-      `${cancelled ? 'Przerwano. ' : ''}Zapisano ${plural(done, 'zdjęcie', 'zdjęcia', 'zdjęć')}` +
-      (failed ? `, nieudane: ${failed}` : '')
+      `${cancelled ? 'Stopped. ' : ''}Saved ${plural(done, 'photo', 'photos')}` +
+      (failed ? `, failed: ${failed}` : '')
     notify(text, failed ? 'error' : 'info', done ? open : undefined)
   }
 
-  const onDrop = (event: DragEvent) => {
-    event.preventDefault()
-    setDragging(false)
-    const files = [...event.dataTransfer.files]
-    if (files.length && !busy) void add(window.api.addDropped(files))
-  }
+  const onDrop = useRef((_paths: string[]) => {})
+  useEffect(() => {
+    onDrop.current = (paths) => {
+      if (paths.length && !busy) void add(window.api.addPaths(paths))
+    }
+  })
+  useEffect(
+    () =>
+      window.api.onFileDrag(({ over, paths }) => {
+        setDragging(over)
+        onDrop.current(paths)
+      }),
+    []
+  )
 
   const cropPixels = selected && aspect && cropToPixels(selected.width, selected.height, aspect, selected.crop)
-  const enlarged = cropPixels && cropPixels.width < settings.width!
+  const smallCrop = cropPixels && cropPixels.width < settings.width!
   const info = preview.result
 
   return (
-    <div
-      className="flex h-full"
-      onDragOver={(event) => {
-        event.preventDefault()
-        if (event.dataTransfer.types.includes('Files')) setDragging(true)
-      }}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false)
-      }}
-      onDrop={onDrop}
-    >
+    <div className="flex h-full">
       <h1 className="sr-only">WebP Converter</h1>
       {items.length > 0 && (
         <Sidebar
@@ -168,48 +166,53 @@ export function App() {
 
       <main className="relative flex min-w-0 flex-1 flex-col">
         <ToastArea toast={toast} onClose={closeToast} />
-        <div className="drag flex h-12 shrink-0 items-center justify-center px-6">
+        <div data-tauri-drag-region="deep" className="flex h-12 shrink-0 items-center justify-center px-6">
           {selected && <span className="truncate font-medium">{selected.name}</span>}
         </div>
 
         {selected ? (
           <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 pb-4">
-            {cropping && (
-              <div className="mx-auto w-64">
-                <Segmented<'crop' | 'compare'>
-                  name="view"
-                  legend="Widok"
-                  value={view}
-                  options={[
-                    { value: 'crop', label: 'Kadr' },
-                    { value: 'compare', label: 'Przed i po' }
-                  ]}
-                  onChange={setView}
-                />
-              </div>
-            )}
+            <div className="mx-auto w-64">
+              <Segmented<'crop' | 'compare'>
+                name="view"
+                legend="View"
+                value={view}
+                options={[
+                  { value: 'crop', label: 'Crop' },
+                  { value: 'compare', label: 'Before and after' }
+                ]}
+                onChange={setView}
+              />
+            </div>
             {problem ? (
               <p className="m-auto text-muted">{problem}</p>
-            ) : showCompare ? (
+            ) : view === 'compare' ? (
               <CompareView
                 item={selected}
                 preview={preview}
-                crop={aspect ? cropToFraction(selected.width, selected.height, aspect, selected.crop) : FULL}
+                crop={aspect ? cropToFraction(selected.width, selected.height, aspect, selected.crop) : (selected.area ?? FULL_AREA)}
+              />
+            ) : aspect === null ? (
+              <FreeCropEditor
+                key={selected.id}
+                item={selected}
+                disabled={busy}
+                onChange={(area) => changeCrop(selected.id, { area })}
               />
             ) : (
               <CropEditor
                 key={selected.id}
                 item={selected}
-                aspect={aspect!}
+                aspect={aspect}
                 disabled={busy}
-                onChange={(crop) => changeCrop(selected.id, crop)}
+                onChange={(crop) => changeCrop(selected.id, { crop })}
               />
             )}
 
             <div className="flex min-h-10 flex-col items-center justify-center tabular-nums">
               <p className="flex items-center gap-2">
                 <span className="text-muted">{formatSize(selected.size)}</span>
-                <span aria-label="po konwersji">→</span>
+                <span aria-label="after conversion">→</span>
                 {info ? (
                   <>
                     <strong className="font-semibold" data-testid="result-size">{formatSize(info.size)}</strong>
@@ -217,22 +220,23 @@ export function App() {
                       {formatChange(selected.size, info.size)}
                     </span>
                     <span className="text-muted">
-                      {info.width}×{info.height} px, jakość {info.quality}
+                      {info.width}×{info.height} px, quality {info.quality}
                     </span>
                   </>
                 ) : (
-                  <span className="text-muted">{preview.loading ? 'liczę…' : '–'}</span>
+                  <span className="text-muted">{preview.loading ? 'calculating…' : '–'}</span>
                 )}
                 {preview.loading && info && (
                   <LoaderCircle aria-hidden className="size-3.5 animate-spin text-muted" />
                 )}
               </p>
               {info && !info.limitMet && (
-                <p className="text-warn">Nie da się zejść do limitu. Zmniejsz wymiary.</p>
+                <p className="text-warn">Cannot get below the limit. Reduce the dimensions.</p>
               )}
-              {enlarged && (
-                <p className="text-warn">
-                  Kadr ma tylko {cropPixels.width}×{cropPixels.height} px, więc zdjęcie będzie powiększone.
+              {smallCrop && (
+                <p className={settings.enlarge ? 'text-warn' : 'text-muted'}>
+                  The crop is only {cropPixels.width}×{cropPixels.height} px, so the photo will be{' '}
+                  {settings.enlarge ? 'enlarged' : 'saved at that size'}.
                 </p>
               )}
             </div>
@@ -251,9 +255,9 @@ export function App() {
                 <ImagePlus aria-hidden className="mb-2 size-8 text-accent" strokeWidth={1.5} />
               )}
               <span className="text-lg font-semibold">
-                {adding ? 'Wczytuję zdjęcia…' : 'Upuść zdjęcia lub folder'}
+                {adding ? 'Loading photos…' : 'Drop photos or a folder'}
               </span>
-              <span className="text-muted">albo kliknij, żeby wybrać. JPG, PNG, HEIC, TIFF, GIF, AVIF i WebP.</span>
+              <span className="text-muted">or click to choose. JPG, PNG, HEIC, TIFF, GIF, AVIF and WebP.</span>
             </button>
           </div>
         )}
@@ -273,7 +277,7 @@ export function App() {
 
       {dragging && (
         <div className="pointer-events-none fixed inset-3 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-accent-soft/90 text-lg font-semibold">
-          {busy ? 'Poczekaj na koniec konwersji' : 'Upuść, żeby dodać'}
+          {busy ? 'Wait for the conversion to finish' : 'Drop to add'}
         </div>
       )}
     </div>
