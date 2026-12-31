@@ -1,43 +1,43 @@
 # WebP Converter
 
-Aplikacja na macOS do przygotowywania zdjęć na strony WWW: konwersja do WebP, kadrowanie do wymiaru i kompresja. Działa lokalnie, nie wysyła zdjęć do sieci.
+A macOS app for preparing photos for the web: WebP conversion, cropping to size and compression. It works locally and never uploads your photos.
 
-- **Wejście:** JPG, PNG, HEIC, TIFF, GIF (także animowany), AVIF, WebP, całe foldery
-- **Wymiary:** „Crop” (dokładny wymiar, kadr osobno dla każdego zdjęcia) albo „Resize” (z zachowaniem proporcji, także dla dowolnego kadru zaznaczonego myszką)
-- **Kompresja:** stała jakość albo limit wagi w KB
-- **Zapis:** oryginały zostają bez zmian, istniejące pliki nie są nadpisywane (`zdjecie-1.webp`), metadane (np. GPS) są usuwane
+- **Input:** JPG, PNG, HEIC, TIFF, GIF (including animated), AVIF, WebP, entire folders
+- **Dimensions:** “Crop” (exact dimensions, with a separate crop for each photo) or “Resize” (keeps proportions, also for any area selected with the mouse)
+- **Compression:** fixed quality or a file size limit in KB
+- **Output:** originals stay unchanged, existing files are not overwritten (`photo-1.webp`), metadata (such as GPS) is removed
 
-## Uruchomienie
+## Getting started
 
-Wymaga Node.js 22.12 lub nowszego, [Rusta](https://rustup.rs) i narzędzi Xcode (`xcode-select --install`). Gotowa aplikacja działa na macOS 13.3 lub nowszym.
+Requires Node.js 22.12 or later, [Rust](https://rustup.rs) and the Xcode command line tools (`xcode-select --install`). The built app runs on macOS 13.3 or later.
 
 ```bash
 npm install
-npm run dev        # tryb deweloperski
-npm run dist       # aplikacja .app i .dmg w katalogu src-tauri/target/release/bundle/
+npm run dev        # development mode
+npm run dist       # .app and .dmg in src-tauri/target/release/bundle/
 ```
 
-## Testy
+## Tests
 
 ```bash
 npm run typecheck
-npm test           # geometria kadru (TypeScript) i przetwarzanie obrazów (Rust)
+npm test           # crop geometry (TypeScript) and image processing (Rust)
 ```
 
-## Struktura
+## Structure
 
-| Katalog | Zawartość |
+| Directory | Contents |
 | --- | --- |
-| `src-tauri` | okno, dostęp do plików, przetwarzanie obrazów (`processor.rs`): Rust + Tauri |
-| `src/renderer` | interfejs: React + Tailwind |
-| `src/shared` | typy i geometria kadru |
+| `src-tauri` | window, file access, image processing (`processor.rs`): Rust + Tauri |
+| `src/renderer` | interface: React + Tailwind |
+| `src/shared` | types and crop geometry |
 
-HEIC i AVIF dekoduje narzędzie `sips` wbudowane w macOS, pozostałe formaty biblioteka `image`, a WebP zapisuje `libwebp`.
+HEIC and AVIF are decoded by `sips`, a tool built into macOS, other formats by the `image` library, and WebP files are written by `libwebp`.
 
-## Udostępnianie innym
+## Sharing with others
 
-Bez certyfikatu Apple Developer ID i notaryzacji macOS zablokuje aplikację pobraną z internetu na innym komputerze.
+Without an Apple Developer ID certificate and notarization, macOS will block the app when it is downloaded from the internet on another computer.
 
-## Licencja
+## License
 
-[MIT](LICENSE). Autor: Tomasz Ballaun.
+[MIT](LICENSE). Author: Tomasz Ballaun.
