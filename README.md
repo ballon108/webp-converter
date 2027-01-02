@@ -2,6 +2,8 @@
 
 A macOS app for preparing photos for the web: WebP conversion, cropping to size and compression. It works locally and never uploads your photos.
 
+![WebP Converter app window](docs/webp-app.webp)
+
 - **Input:** JPG, PNG, HEIC, TIFF, GIF (including animated), AVIF, WebP, entire folders
 - **Dimensions:** “Crop” (exact dimensions, with a separate crop for each photo) or “Resize” (keeps proportions, also for any area selected with the mouse)
 - **Compression:** fixed quality or a file size limit in KB
