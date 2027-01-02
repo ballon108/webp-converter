@@ -51,6 +51,14 @@ HEIC and AVIF are decoded by `sips`, a tool built into macOS, other formats by t
 
 Without an Apple Developer ID certificate and notarization, macOS will block the app when it is downloaded from the internet on another computer.
 
+To unblock it:
+
+1. Try to open the app, then close the message from macOS.
+2. Go to **System Settings → Privacy & Security** and scroll down.
+3. Click **Open Anyway** next to the message about WebP Converter and confirm.
+
+After that, the app opens normally.
+
 ## License
 
 [MIT](LICENSE). Author: Tomasz Ballaun.
