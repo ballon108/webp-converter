@@ -1,0 +1,53 @@
+name: Release
+
+# Pushing a version tag (for example v0.1.0) builds a universal .dmg
+# and publishes it in GitHub Releases.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check that the tag matches package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($version)."
+            exit 1
+          fi
+
+      - name: Install Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - run: npm ci
+
+      - name: Build the universal app
+        run: npm run dist -- --target universal-apple-darwin
+
+      - name: Check both architectures and name the .dmg
+        run: |
+          bundle=src-tauri/target/universal-apple-darwin/release/bundle
+          for binary in "$bundle"/macos/*.app/Contents/MacOS/*; do
+            lipo "$binary" -verify_arch arm64 x86_64
+          done
+          cp "$bundle"/dmg/*.dmg "WebP-Converter-${GITHUB_REF_NAME#v}.dmg"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "WebP-Converter-${GITHUB_REF_NAME#v}.dmg" \
+            --verify-tag --generate-notes --title "WebP Converter ${GITHUB_REF_NAME#v}"

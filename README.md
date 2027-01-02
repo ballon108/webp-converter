@@ -9,6 +9,17 @@ A macOS app for preparing photos for the web: WebP conversion, cropping to size 
 - **Compression:** fixed quality or a file size limit in KB
 - **Output:** originals stay unchanged, existing files are not overwritten (`photo-1.webp`), metadata (such as GPS) is removed
 
+## Installation
+
+Requires macOS 13.3 or later, on a Mac with Apple Silicon or Intel.
+
+1. Download the `.dmg` file from the [latest release](https://github.com/ballon108/webp-converter/releases/latest).
+2. Open it and drag **WebP Converter** to the **Applications** folder.
+3. Open the app. macOS will block it the first time, because it is not notarized by Apple. Close the message.
+4. Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** and confirm.
+
+You only need to do steps 3 and 4 once for each downloaded version.
+
 ## Getting started
 
 Requires Node.js 22.12 or later, [Rust](https://rustup.rs) and the Xcode command line tools (`xcode-select --install`). The built app runs on macOS 13.3 or later.
